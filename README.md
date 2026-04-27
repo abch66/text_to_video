@@ -1,20 +1,25 @@
-# textvideo
+# textvideo (continued)
 
 Desktop app cho phép biến truyện chữ thành video bằng Kling AI / Veo3 / Nano Banana / ElevenLabs — qua đăng nhập tài khoản, không dùng API key.
+
+> **Phiên bản này** = baseline `dvdu02-ux/textvideo` (M0 → M7.3 đã merge) + 4 package mới M8–M11 (TTS, Lipsync, Compositor, Pipeline E2E).
 
 ## Yêu cầu
 
 - Node.js 20+ (khuyến nghị 22 LTS)
 - pnpm 9+
-- Python 3.11 (sẽ tự setup venv khi cài lần đầu)
-- ffmpeg (auto download qua `ffmpeg-static`)
-- GPU 8GB+ VRAM cho lipsync (tuỳ chọn, có CPU fallback)
+- **ffmpeg** (system PATH — bắt buộc cho M10 Compositor; có thể fall back sang `ffmpeg-static` nếu cài thêm)
+- Python 3.11 (chỉ cần nếu muốn lipsync live-action — tuỳ chọn, fall back passthrough)
+- Google Chrome (khuyến nghị, để Playwright dùng channel='chrome' giảm fingerprint suspicious)
+- GPU 8GB+ VRAM cho LatentSync (tuỳ chọn)
 
 ## Cài đặt
 
 ```bash
 pnpm install
 ```
+
+`postinstall` sẽ tự diagnose môi trường (ffmpeg / python / chrome / venv) và in cảnh báo cho deps thiếu — không block install.
 
 ## Chạy dev
 
@@ -31,11 +36,12 @@ pnpm build
 ## Cấu trúc
 
 ```
-textvideo/
+textvideo-continued/
 ├── apps/
 │   └── desktop/         Electron app (main + preload + renderer)
 │       └── src/main/ipc/   auth, analyzer, accounts, series, chapters,
-│                           characters, settings, keyframes, videos
+│                           characters, settings, keyframes, videos,
+│                           pipeline (NEW)
 ├── packages/
 │   ├── core/            Shared types, Zod schemas, constants, errors,
 │   │                    parseLlmJson, visual-mode presets
@@ -47,12 +53,19 @@ textvideo/
 │   │                    + GeminiCritic + ImageStorage
 │   ├── videogen/        Kling/Veo3 stub adapters + VideoService
 │   │                    + VideoStorage + stub-mp4 generator
-│   └── storage/         Drizzle ORM v2 schema + migrations
-└── scripts/             Postinstall, dev helpers
+│   ├── storage/         Drizzle ORM v2 schema + migrations
+│   ├── tts/             [NEW M8] WAV writer + StubTtsAdapter +
+│   │                    ElevenLabsWebAdapter (skeleton) + SceneTtsService
+│   ├── lipsync/         [NEW M9] PassthroughAdapter + LatentSyncAdapter
+│   │                    (Python subprocess) + LipsyncRunner
+│   ├── compositor/      [NEW M10] REAL ffmpeg pipeline:
+│   │                    normalise per-scene + concat demuxer / xfade
+│   │                    chain + intro/outro + faststart MP4
+│   └── pipeline/        [NEW M11] PipelineRunner — keyframes → video
+│                        → audio → lipsync → compose, with graceful
+│                        fallbacks per stage
+└── scripts/             postinstall.ts (env diagnose)
 ```
-
-Các package chưa có (TODO): `tts` (ElevenLabs), `lipsync` (LatentSync),
-`compositor` (ffmpeg merge cuối), `python/` (venv tự setup).
 
 ## Status
 
@@ -64,12 +77,36 @@ Các package chưa có (TODO): `tts` (ElevenLabs), `lipsync` (LatentSync),
 - [x] M5 — Multi-account pool (≤ 10 account/provider) + Tab Tài khoản
 - [x] M6 — Imagegen (Banana stub + KeyframeService + GeminiCritic)
 - [x] M7.1–7.3 — Videogen (Kling/Veo3 stub) + VideoService + per-scene preview
-- [ ] M8 — TTS (ElevenLabs scraper)
-- [ ] M9 — Lipsync (LatentSync subprocess + Python venv tự setup)
-- [ ] M10 — Compositor (ffmpeg ghép phim cuối + intro/outro)
-- [ ] M11 — Pipeline E2E (analyzer → imagegen → videogen → tts → lipsync → compositor)
-- [ ] M12 — Polish + installer (Win/Mac/Linux) + auto-update
+- [x] **M8 — TTS** (StubTtsAdapter + ElevenLabsWebAdapter skeleton + SceneTtsService)
+- [x] **M9 — Lipsync** (Passthrough + LatentSync subprocess + LipsyncRunner gating theo visualMode)
+- [x] **M10 — Compositor** (REAL ffmpeg: normalise + concat demuxer / xfade chain + intro/outro)
+- [x] **M11 — Pipeline E2E** (PipelineRunner + IPC `pipeline:render` + UI tab "Render video")
+- [ ] M12 — Polish + installer (Win/Mac/Linux) + auto-update + telemetry
 
-> ⚠ Đa số adapter video/image hiện đang là **stub** (sinh MP4/PNG fake).
-> Cần thay bằng adapter thật khi có account test, và thực thi M8–M11 để
-> đạt được pipeline end-to-end ra video MP4 hoàn chỉnh.
+## Sử dụng
+
+1. **Cài đặt**: `pnpm install` (tự rebuild better-sqlite3 cho Electron + diagnose env).
+2. **Chạy dev**: `pnpm dev` → Electron app mở.
+3. **Tạo Series + Chapter** ở tab "Truyện".
+4. **Phân tích** truyện ở tab "Phân tích" (cần đăng nhập Google ở tab "Tài khoản" trước cho Gemini scrape).
+5. **Render video** ở tab "Render video":
+   - Chọn chương đã phân tích.
+   - Chọn provider video (kling / veo3 / stub), aspect, crossfade, TTS signal.
+   - Click "Render full video" → pipeline chạy tuần tự keyframes → video → audio → lipsync → compose.
+   - Output MP4 nằm tại `<userData>/data/composites/<series>__<chapter>__<timestamp>.mp4`.
+
+## Tests
+
+```bash
+pnpm test         # 243 tests trong 12 packages
+pnpm typecheck    # check tất cả 12 packages
+pnpm --filter desktop build   # production bundle
+```
+
+## Lưu ý quan trọng
+
+- **TTS hiện là stub** (sinh WAV silence/sine theo duration). ElevenLabs scraper chỉ là skeleton — cần điền selector + login flow để bật.
+- **Lipsync hiện là passthrough** cho 2D/3D mode. Cho live-action mode, cần `python/.venv` với LatentSync (`pnpm setup:python` chưa implement, làm thủ công: `python3 -m venv python/.venv && source python/.venv/bin/activate && pip install torch latentsync`).
+- **Compositor là THẬT** — dùng ffmpeg system. Không có ffmpeg → throw runtime error.
+- **Video adapters Kling/Veo3 hiện là stub** (sinh MP4 fake). Phải replace bằng web adapter thật ở M7.4 trước khi xuất video chất lượng.
+- **Account pool** — ≤ 10 account/provider, xoay vòng giảm rủi ro ToS. Vẫn nên dùng proxy nếu chạy production.

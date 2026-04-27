@@ -1,0 +1,23 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "composite": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true
+  },
+  "references": [
+    { "path": "../core" },
+    { "path": "../storage" },
+    { "path": "../memory" },
+    { "path": "../imagegen" },
+    { "path": "../videogen" },
+    { "path": "../tts" },
+    { "path": "../lipsync" },
+    { "path": "../compositor" }
+  ],
+  "include": ["src/**/*"],
+  "exclude": ["**/*.test.ts", "dist", "node_modules"]
+}

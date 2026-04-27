@@ -11,6 +11,7 @@ import { registerChaptersIpc } from './ipc/chapters.js';
 import { registerAccountsIpc } from './ipc/accounts.js';
 import { registerKeyframesIpc } from './ipc/keyframes.js';
 import { registerVideosIpc } from './ipc/videos.js';
+import { registerPipelineIpc } from './ipc/pipeline.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
@@ -26,6 +27,7 @@ registerChaptersIpc();
 registerAccountsIpc();
 registerKeyframesIpc();
 registerVideosIpc();
+registerPipelineIpc();
 
 function createMainWindow() {
   const win = new BrowserWindow({

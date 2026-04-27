@@ -7,8 +7,9 @@ import SeriesPanel from './components/SeriesPanel.js';
 import CharactersPanel from './components/CharactersPanel.js';
 import BackgroundsPanel from './components/BackgroundsPanel.js';
 import AccountsPanel from './components/AccountsPanel.js';
+import PipelinePanel from './components/PipelinePanel.js';
 
-type Tab = 'series' | 'characters' | 'backgrounds' | 'analyze' | 'accounts';
+type Tab = 'series' | 'characters' | 'backgrounds' | 'analyze' | 'render' | 'accounts';
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('series');
@@ -29,6 +30,7 @@ export default function App() {
     { id: 'characters', label: 'Nhân vật', needsSeries: true },
     { id: 'backgrounds', label: 'Bối cảnh', needsSeries: true },
     { id: 'analyze', label: 'Phân tích', needsSeries: true },
+    { id: 'render', label: 'Render video', needsSeries: true },
     { id: 'accounts', label: 'Tài khoản', needsSeries: false },
   ];
 
@@ -82,6 +84,10 @@ export default function App() {
 
         {tab === 'backgrounds' && selectedSeriesId && (
           <BackgroundsPanel seriesId={selectedSeriesId} />
+        )}
+
+        {tab === 'render' && selectedSeriesId && (
+          <PipelinePanel seriesId={selectedSeriesId} visualMode={visualMode} />
         )}
 
         {tab === 'accounts' && (

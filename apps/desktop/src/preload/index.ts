@@ -305,6 +305,37 @@ const api = {
     ): Promise<{ ok: boolean; scene?: SceneEntity }> =>
       ipcRenderer.invoke('videos:setProviderOverride', sceneId, provider),
   },
+
+  pipeline: {
+    isReady: (): Promise<{ ok: boolean; ffmpegAvailable: boolean; pythonRoot: string }> =>
+      ipcRenderer.invoke('pipeline:isReady'),
+    render: (
+      chapterId: string,
+      opts?: {
+        mode?: 'stub' | 'web';
+        forceRegenerate?: boolean;
+        videoProvider?: 'kling' | 'veo3' | 'stub';
+        visualMode?: '2d' | '3d' | 'live_action';
+        durationSec?: number;
+        ttsSignal?: 'silence' | 'sine';
+        aspectRatio?: '16:9' | '9:16' | '1:1';
+        width?: number;
+        fps?: number;
+        crossfadeSec?: number;
+      }
+    ): Promise<{
+      ok: boolean;
+      runId?: string;
+      channel?: string;
+      result?: { outputPath: string; scenesRendered: number; scenesFailed: number; totalDurationSecHint: number };
+      error?: string;
+    }> => ipcRenderer.invoke('pipeline:render', chapterId, opts ?? {}),
+    onProgress: (channel: string, cb: (event: unknown) => void): (() => void) => {
+      const handler = (_evt: unknown, e: unknown) => cb(e);
+      ipcRenderer.on(channel, handler);
+      return () => ipcRenderer.removeListener(channel, handler);
+    },
+  },
 };
 
 contextBridge.exposeInMainWorld('api', api);

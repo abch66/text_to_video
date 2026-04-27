@@ -48,6 +48,8 @@ export interface SceneEntity {
   keyframeStartPath: string | null;
   keyframeEndPath: string | null;
   videoPath: string | null;
+  audioPath: string | null;
+  finalScenePath: string | null;
   videoProviderOverride: string | null;
   criticScore: number | null;
   criticPassed: boolean | null;
@@ -103,6 +105,8 @@ function rowToScene(row: typeof scenesV2.$inferSelect): SceneEntity {
     keyframeStartPath: row.keyframeStartPath,
     keyframeEndPath: row.keyframeEndPath,
     videoPath: row.videoPath,
+    audioPath: row.audioPath,
+    finalScenePath: row.finalScenePath,
     videoProviderOverride: row.videoProviderOverride,
     criticScore: row.criticScore,
     criticPassed: row.criticPassed === null ? null : Boolean(row.criticPassed),
@@ -205,6 +209,14 @@ export class SceneRepository {
 
   setVideo(id: string, videoPath: string): void {
     this.db.update(scenesV2).set({ videoPath }).where(eq(scenesV2.id, id)).run();
+  }
+
+  setAudio(id: string, audioPath: string): void {
+    this.db.update(scenesV2).set({ audioPath }).where(eq(scenesV2.id, id)).run();
+  }
+
+  setFinal(id: string, finalScenePath: string): void {
+    this.db.update(scenesV2).set({ finalScenePath }).where(eq(scenesV2.id, id)).run();
   }
 
   setVideoProviderOverride(id: string, provider: string | null): void {
