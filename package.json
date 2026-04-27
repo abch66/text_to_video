@@ -1,0 +1,29 @@
+{
+  "name": "textvideo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Text-to-Video desktop app — Combo A (account-login, Kling/Veo3/Banana/ElevenLabs)",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20.10.0",
+    "pnpm": ">=9.0.0"
+  },
+  "packageManager": "pnpm@9.15.1",
+  "scripts": {
+    "predev": "pnpm --filter \"./packages/*\" build",
+    "dev": "pnpm --filter desktop dev",
+    "prebuild": "pnpm --filter \"./packages/*\" build",
+    "build": "pnpm --filter desktop package",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "format": "prettier --write .",
+    "test": "pnpm -r test",
+    "postinstall": "tsx scripts/postinstall.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "prettier": "^3.4.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

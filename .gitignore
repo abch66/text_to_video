@@ -1,0 +1,26 @@
+node_modules/
+dist/
+out/
+build/
+*.tsbuildinfo
+.cache/
+*.log
+.DS_Store
+.env
+.env.local
+*.tsbuildinfo
+coverage/
+.vite/
+
+# Electron
+release/
+unpacked/
+
+# Python
+python/.venv/
+python/__pycache__/
+python/*.pyc
+
+# User data on box
+data/
+profiles/
